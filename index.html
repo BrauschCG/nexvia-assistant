@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nexvia Assistant – Brausch Construction Group</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f0f2f5;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    background: #1B3A6B;
+    color: white;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+
+  .logo {
+    width: 36px; height: 36px;
+    background: #2E5FA3;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 700; color: white;
+    flex-shrink: 0;
+  }
+
+  header h1 { font-size: 16px; font-weight: 600; }
+  header p { font-size: 12px; opacity: 0.75; margin-top: 1px; }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    background: #4ADE80;
+    border-radius: 50%;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  .status-label { font-size: 11px; opacity: 0.8; }
+
+  .quick-chips {
+    background: white;
+    border-bottom: 1px solid #e5e7eb;
+    padding: 10px 16px;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    flex-shrink: 0;
+    scrollbar-width: none;
+  }
+  .quick-chips::-webkit-scrollbar { display: none; }
+
+  .chip {
+    background: #EEF2FF;
+    color: #3730A3;
+    border: 1px solid #C7D2FE;
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .chip:hover { background: #E0E7FF; border-color: #818CF8; }
+
+  #chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .msg {
+    max-width: 82%;
+    line-height: 1.55;
+    font-size: 14px;
+  }
+
+  .msg.user {
+    align-self: flex-end;
+    background: #1B3A6B;
+    color: white;
+    padding: 10px 14px;
+    border-radius: 16px 16px 4px 16px;
+  }
+
+  .msg.assistant {
+    align-self: flex-start;
+    background: white;
+    color: #1f2937;
+    padding: 12px 14px;
+    border-radius: 4px 16px 16px 16px;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .msg.assistant p { margin-bottom: 8px; }
+  .msg.assistant p:last-child { margin-bottom: 0; }
+  .msg.assistant ul, .msg.assistant ol { margin: 6px 0 8px 18px; }
+  .msg.assistant li { margin-bottom: 4px; }
+  .msg.assistant strong { color: #1B3A6B; }
+  .msg.assistant a { color: #2E5FA3; text-decoration: underline; }
+  .msg.assistant h3 { font-size: 13px; font-weight: 600; color: #1B3A6B; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.03em; }
+
+  .msg.thinking {
+    align-self: flex-start;
+    background: white;
+    color: #9ca3af;
+    padding: 12px 14px;
+    border-radius: 4px 16px 16px 16px;
+    border: 1px solid #e5e7eb;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dots span {
+    display: inline-block;
+    width: 6px; height: 6px;
+    background: #9ca3af;
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+  .dots span:nth-child(2) { animation-delay: 0.2s; }
+  .dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-5px); }
+  }
+
+  .source-tag {
+    display: inline-block;
+    background: #F0F9FF;
+    color: #0369A1;
+    border: 1px solid #BAE6FD;
+    border-radius: 4px;
+    font-size: 11px;
+    padding: 2px 7px;
+    margin-top: 8px;
+    text-decoration: none;
+  }
+  .source-tag:hover { background: #E0F2FE; }
+
+  footer {
+    background: white;
+    border-top: 1px solid #e5e7eb;
+    padding: 12px 16px;
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  #input {
+    flex: 1;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 14px;
+    outline: none;
+    resize: none;
+    font-family: inherit;
+    line-height: 1.4;
+    max-height: 120px;
+    transition: border-color 0.15s;
+  }
+  #input:focus { border-color: #1B3A6B; }
+  #input::placeholder { color: #9ca3af; }
+
+  #send {
+    background: #1B3A6B;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+    align-self: flex-end;
+    flex-shrink: 0;
+  }
+  #send:hover { background: #2E5FA3; }
+  #send:disabled { background: #9ca3af; cursor: not-allowed; }
+
+  .error-msg {
+    align-self: flex-start;
+    background: #FEF2F2;
+    color: #991B1B;
+    border: 1px solid #FECACA;
+    padding: 10px 14px;
+    border-radius: 4px 16px 16px 16px;
+    font-size: 13px;
+    max-width: 82%;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">N</div>
+  <div>
+    <h1>Nexvia Assistant</h1>
+    <p>Brausch Construction Group</p>
+  </div>
+  <div style="margin-left:auto; display:flex; align-items:center; gap:6px;">
+    <div class="status-dot"></div>
+    <span class="status-label">Live KB</span>
+  </div>
+</header>
+
+<div class="quick-chips" id="chips">
+  <div class="chip" onclick="ask('How do I create a new project?')">Create a project</div>
+  <div class="chip" onclick="ask('How do I raise a purchase order?')">Purchase orders</div>
+  <div class="chip" onclick="ask('How do I create a progress claim?')">Progress claims</div>
+  <div class="chip" onclick="ask('How do I add a variation?')">Variations</div>
+  <div class="chip" onclick="ask('How do I create a tender?')">Tenders</div>
+  <div class="chip" onclick="ask('How do user permissions work?')">User permissions</div>
+  <div class="chip" onclick="ask('How does Xero integration work?')">Xero integration</div>
+  <div class="chip" onclick="ask('How do I manage subcontractors?')">Subcontractors</div>
+</div>
+
+<div id="chat">
+  <div class="msg assistant">
+    <p>👋 Hi! I'm your Nexvia assistant for Brausch Construction Group.</p>
+    <p>Ask me anything about how to use Nexvia — I'll look it up in the official knowledge base and give you a clear answer.</p>
+    <p>Try something like <em>"How do I create a purchase order?"</em> or <em>"How do progress claims work?"</em></p>
+  </div>
+</div>
+
+<footer>
+  <textarea id="input" placeholder="Ask anything about Nexvia…" rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+  <button id="send" onclick="sendMessage()">Send</button>
+</footer>
+
+<script>
+const SYSTEM_PROMPT = `You are a helpful assistant for Brausch Construction Group, answering questions about the Nexvia construction management platform.
+
+You have access to Nexvia's official Knowledge Base at https://nexvia.atlassian.net/wiki/spaces/KB/
+
+The KB is structured as:
+- How-to guides: /pages/14483457/Staff+Portal+how-tos (with sub-sections: General, Sales, Tenders, Projects, WOH&S, Library, Accounts, RFI, Pipeline Reports, Resource Schedule, Contacts)
+- Admin Portal how-tos: /pages/14483470/Admin+Portal+how-tos
+- Production Portal how-tos: /pages/14516225/Production+Portal+how-tos
+- Mobile App how-tos: /pages/14516238/Mobile+App+how-tos
+- FAQs: /pages/14417935/FAQ (Staff Portal FAQs at /pages/14680236/Staff+Portal+FAQ)
+- Integrations & Imports: /pages/14417975/Integrations+Imports
+- Manuals: /pages/14286967/Manuals
+
+When answering:
+1. Give clear, step-by-step instructions where possible
+2. Be specific to Nexvia's interface and terminology
+3. Mention which portal/section the feature is in (Staff Portal, Admin Portal, etc.)
+4. If you reference specific articles, include the URL
+5. If something requires specific permissions, mention that
+6. Keep answers practical and construction-business focused
+7. Brausch is a commercial construction company in Western Australia, expanding into capital works and tilt-up panel construction
+
+Key Nexvia terminology:
+- Staff Portal = main portal for day-to-day project work
+- Admin Portal = system administration and configuration  
+- Projects = active construction projects
+- Tenders = pre-contract estimating and tendering
+- Sales = lead/opportunity management
+- Purchase Orders (POs) = orders to subcontractors/suppliers
+- Progress Claims = billing milestones (client and contractor)
+- Variations = scope/cost changes
+- Bills = supplier invoices received
+- Assembly = estimating component (materials, labour, fittings)
+- Library = reusable items/assemblies database
+- Pipeline Reports = sales pipeline tracking
+- WOH&S = Work Occupational Health & Safety module
+
+Format responses clearly with paragraphs and bullet points where helpful. Keep answers concise but complete.`;
+
+let history = [];
+let busy = false;
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function ask(text) {
+  document.getElementById('input').value = text;
+  sendMessage();
+}
+
+function appendMsg(role, html) {
+  const chat = document.getElementById('chat');
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  if (role === 'user') {
+    div.textContent = html;
+  } else {
+    div.innerHTML = html;
+  }
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+
+function showThinking() {
+  const chat = document.getElementById('chat');
+  const div = document.createElement('div');
+  div.className = 'msg thinking';
+  div.id = 'thinking';
+  div.innerHTML = 'Searching Nexvia KB <div class="dots"><span></span><span></span><span></span></div>';
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function hideThinking() {
+  const t = document.getElementById('thinking');
+  if (t) t.remove();
+}
+
+function formatResponse(text) {
+  // Convert markdown-ish to HTML
+  let html = text
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/`(.*?)`/g, '<code style="background:#f3f4f6;padding:1px 4px;border-radius:3px;font-family:monospace;font-size:12px">$1</code>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+
+  // Handle numbered lists
+  html = html.replace(/^(\d+)\.\s+(.+)$/gm, '<li>$2</li>');
+  html = html.replace(/(<li>.*<\/li>(\n|$))+/g, m => '<ol>' + m + '</ol>');
+
+  // Handle bullet lists
+  html = html.replace(/^[-•]\s+(.+)$/gm, '<li>$1</li>');
+  html = html.replace(/(<li>.*<\/li>(\n|$))+/g, m => {
+    if (m.includes('<ol>')) return m;
+    return '<ul>' + m + '</ul>';
+  });
+
+  // Handle ### headings
+  html = html.replace(/^###\s+(.+)$/gm, '<h3>$1</h3>');
+
+  // Paragraphs
+  const blocks = html.split(/\n\n+/);
+  html = blocks.map(b => {
+    b = b.trim();
+    if (!b) return '';
+    if (b.startsWith('<ul>') || b.startsWith('<ol>') || b.startsWith('<h3>')) return b;
+    return '<p>' + b.replace(/\n/g, '<br>') + '</p>';
+  }).join('');
+
+  return html;
+}
+
+async function sendMessage() {
+  if (busy) return;
+  const input = document.getElementById('input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+  document.getElementById('send').disabled = true;
+  busy = true;
+
+  appendMsg('user', text);
+  showThinking();
+
+  history.push({ role: 'user', content: text });
+
+  // Build context-aware prompt that includes KB search instructions
+  const userMsgWithContext = `User question about Nexvia: "${text}"
+
+Please answer this question about using Nexvia. Draw on your knowledge of the Nexvia Knowledge Base (https://nexvia.atlassian.net/wiki/spaces/KB/). 
+Provide practical step-by-step guidance, mention which portal/section to use, note any required permissions, and reference specific KB articles where relevant.`;
+
+  const messages = history.slice(-8).map((m, i, arr) => {
+    if (i === arr.length - 1 && m.role === 'user') {
+      return { role: 'user', content: userMsgWithContext };
+    }
+    return m;
+  });
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: messages
+      })
+    });
+
+    const data = await res.json();
+    hideThinking();
+
+    if (data.error) {
+      throw new Error(data.error.message || 'API error');
+    }
+
+    const reply = data.content?.[0]?.text || 'Sorry, I could not get a response.';
+    history.push({ role: 'assistant', content: reply });
+
+    const formatted = formatResponse(reply);
+    
+    // Add source link
+    const sourceLink = `<a class="source-tag" href="https://nexvia.atlassian.net/wiki/spaces/KB/overview" target="_blank">📖 Nexvia Knowledge Base</a>`;
+    
+    appendMsg('assistant', formatted + '<br>' + sourceLink);
+
+  } catch (err) {
+    hideThinking();
+    const chat = document.getElementById('chat');
+    const div = document.createElement('div');
+    div.className = 'error-msg';
+    div.textContent = 'Something went wrong: ' + err.message;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+    history.pop(); // remove the user message that failed
+  }
+
+  document.getElementById('send').disabled = false;
+  busy = false;
+  document.getElementById('input').focus();
+}
+</script>
+</body>
+</html>
