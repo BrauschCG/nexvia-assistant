@@ -222,7 +222,7 @@
   </div>
 </header>
 
-<div class="quick-chips" id="chips">
+<div class="quick-chips">
   <div class="chip" onclick="ask('How do I create a new project?')">Create a project</div>
   <div class="chip" onclick="ask('How do I raise a purchase order?')">Purchase orders</div>
   <div class="chip" onclick="ask('How do I create a progress claim?')">Progress claims</div>
@@ -247,6 +247,8 @@
 </footer>
 
 <script>
+const WORKER_URL = 'https://nexvia-assist.stacey-805.workers.dev/';
+
 const SYSTEM_PROMPT = `You are a helpful assistant for Brausch Construction Group, answering questions about the Nexvia construction management platform.
 
 You have access to Nexvia's official Knowledge Base at https://nexvia.atlassian.net/wiki/spaces/KB/
@@ -271,7 +273,7 @@ When answering:
 
 Key Nexvia terminology:
 - Staff Portal = main portal for day-to-day project work
-- Admin Portal = system administration and configuration  
+- Admin Portal = system administration and configuration
 - Projects = active construction projects
 - Tenders = pre-contract estimating and tendering
 - Sales = lead/opportunity management
@@ -336,7 +338,6 @@ function hideThinking() {
 }
 
 function formatResponse(text) {
-  // Convert markdown-ish to HTML
   let html = text
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
@@ -344,21 +345,15 @@ function formatResponse(text) {
     .replace(/`(.*?)`/g, '<code style="background:#f3f4f6;padding:1px 4px;border-radius:3px;font-family:monospace;font-size:12px">$1</code>')
     .replace(/\[([^\]]+)\]\((https?:\/\/[^\)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
 
-  // Handle numbered lists
   html = html.replace(/^(\d+)\.\s+(.+)$/gm, '<li>$2</li>');
   html = html.replace(/(<li>.*<\/li>(\n|$))+/g, m => '<ol>' + m + '</ol>');
-
-  // Handle bullet lists
   html = html.replace(/^[-•]\s+(.+)$/gm, '<li>$1</li>');
   html = html.replace(/(<li>.*<\/li>(\n|$))+/g, m => {
     if (m.includes('<ol>')) return m;
     return '<ul>' + m + '</ul>';
   });
-
-  // Handle ### headings
   html = html.replace(/^###\s+(.+)$/gm, '<h3>$1</h3>');
 
-  // Paragraphs
   const blocks = html.split(/\n\n+/);
   html = blocks.map(b => {
     b = b.trim();
@@ -386,10 +381,9 @@ async function sendMessage() {
 
   history.push({ role: 'user', content: text });
 
-  // Build context-aware prompt that includes KB search instructions
   const userMsgWithContext = `User question about Nexvia: "${text}"
 
-Please answer this question about using Nexvia. Draw on your knowledge of the Nexvia Knowledge Base (https://nexvia.atlassian.net/wiki/spaces/KB/). 
+Please answer this question about using Nexvia. Draw on your knowledge of the Nexvia Knowledge Base (https://nexvia.atlassian.net/wiki/spaces/KB/).
 Provide practical step-by-step guidance, mention which portal/section to use, note any required permissions, and reference specific KB articles where relevant.`;
 
   const messages = history.slice(-8).map((m, i, arr) => {
@@ -400,7 +394,7 @@ Provide practical step-by-step guidance, mention which portal/section to use, no
   });
 
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await fetch(WORKER_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -414,18 +408,13 @@ Provide practical step-by-step guidance, mention which portal/section to use, no
     const data = await res.json();
     hideThinking();
 
-    if (data.error) {
-      throw new Error(data.error.message || 'API error');
-    }
+    if (data.error) throw new Error(data.error.message || 'API error');
 
     const reply = data.content?.[0]?.text || 'Sorry, I could not get a response.';
     history.push({ role: 'assistant', content: reply });
 
     const formatted = formatResponse(reply);
-    
-    // Add source link
     const sourceLink = `<a class="source-tag" href="https://nexvia.atlassian.net/wiki/spaces/KB/overview" target="_blank">📖 Nexvia Knowledge Base</a>`;
-    
     appendMsg('assistant', formatted + '<br>' + sourceLink);
 
   } catch (err) {
@@ -436,7 +425,7 @@ Provide practical step-by-step guidance, mention which portal/section to use, no
     div.textContent = 'Something went wrong: ' + err.message;
     chat.appendChild(div);
     chat.scrollTop = chat.scrollHeight;
-    history.pop(); // remove the user message that failed
+    history.pop();
   }
 
   document.getElementById('send').disabled = false;
